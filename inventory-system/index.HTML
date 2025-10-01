@@ -1,0 +1,885 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Warehouse Management System</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 10px; background: #f9fafb; color: #333; }
+h1,h2 { text-align: center; margin-bottom: 15px; }
+.tabs { display: flex; justify-content: center; margin-bottom: 15px; gap: 5px; }
+.tab { padding: 10px 20px; cursor: pointer; border-radius: 6px 6px 0 0; background: #ccc; }
+.tab.active { background: #007bff; color: #fff; }
+.section { display: none; max-width: 1000px; margin: auto; padding: 15px; border: 2px solid #000; border-radius: 10px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+.section.active { display: block; }
+
+table { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 14px; }
+th, td { border: 1px solid #000; padding: 6px; text-align: center; }
+th { background: #007bff; color: #fff; }
+tr:nth-child(even) { background: #f0f0f0; }
+
+button { padding: 6px 12px; margin: 2px; border-radius: 6px; border: none; cursor: pointer; }
+.add-btn { background: #28a745; color: #fff; }
+.edit-btn { background: #ffc107; color: #000; }
+.delete-btn { background: #dc3545; color: #fff; }
+.clear-btn { background: #ffc107; color: #000; }
+.view-btn { background: #17a2b8; color: #fff; }
+
+input[type="text"], input[type="number"], select, input[type="date"] { padding: 5px 8px; border-radius: 6px; border: 1px solid #ccc; }
+.form-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+.form-row label { width: 80px; text-align: right; }
+
+.receipt-header { text-align: center; margin-bottom: 10px; }
+.receipt-header img { max-height: 80px; display: block; margin: 0 auto; }
+
+.button-bar { text-align: center; margin-bottom: 10px; }
+select.status-select { font-size: 12px; padding: 2px; border-radius: 6px; }
+.signature { margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<h1>Warehouse Management System</h1>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab(0)">Inventory</div>
+  <div class="tab" onclick="showTab(1)">Delivery Receipt</div>
+  <div class="tab" onclick="showTab(2)">Purchasing</div>
+  <div class="tab" onclick="showTab(3)">Replenishment</div>
+
+</div>
+
+<!-- Inventory Section -->
+<div class="section active" id="inventorySection">
+<h2>Inventory Management</h2>
+<div class="form-row">
+  <label>Item Name:</label><input type="text" id="itemName" placeholder="Enter item name">
+  <label>Stock:</label><input type="number" id="itemStock" placeholder="Qty" min="0">
+  <label>UOM:</label><input type="text" id="itemUOM" placeholder="PACK">
+  <button class="add-btn" onclick="addInventoryItem()">Add Item</button>
+</div>
+
+<table id="inventoryTable">
+<thead>
+<tr>
+<th>#</th><th>Item Name</th><th>Stock</th><th>UOM</th><th>Actions</th>
+</tr>
+</thead>
+<tbody id="inventoryBody"></tbody>
+</table>
+
+
+
+<h3>Export Inventory</h3>
+  <div class="form-row">
+    <button onclick="exportInventory()">Export All Inventory</button>
+  </div>
+</div>
+
+<!-- Delivery Receipt Section -->
+<div class="section" id="drSection">
+<h2>Delivery Receipt</h2>
+<div class="receipt-header">
+<img src="Capture.PNG" alt="Company Logo">
+<div><strong>FUMA TOBACCO RETAILERS, INC</strong><br>7452 YAKAL ST. COR. BAKAWAN ST. SAN ANTONIO MAKATI CITY</div>
+
+
+
+
+
+
+
+
+</div>
+
+<table class="details">
+<tr>
+<td><strong>DELIVERY RECEIPT</strong></td>
+<td><strong>DR #:</strong> <input type="text" id="drNo"></td>
+</tr>
+<tr>
+<td><strong>Date:</strong> <span id="drDate"></span></td>
+<td><strong>Outlet:</strong> <input type="text" id="drOutlet" placeholder="Enter Outlet"></td>
+</tr>
+<tr>
+<td colspan="2"><strong>Status:</strong>
+<select id="drStatus">
+<option value="Packed">Packed</option>
+<option value="Shipped">Shipped</option>
+<option value="Delivered">Delivered</option>
+<option value="Cancelled">Cancelled</option>
+</select>
+</td>
+</tr>
+</table>
+
+<table class="items" id="itemsTable">
+<thead>
+<tr><th>ITEM NAME</th><th>QTY</th><th>UOM</th></tr>
+</thead>
+<tbody id="itemRows">
+<tr><td contenteditable></td><td contenteditable oninput="calculateTotal(); checkQty(this.parentElement)"></td><td contenteditable>PACK</td></tr>
+<tr><td contenteditable></td><td contenteditable oninput="calculateTotal(); checkQty(this.parentElement)"></td><td contenteditable>PACK</td></tr>
+<tr><td contenteditable></td><td contenteditable oninput="calculateTotal(); checkQty(this.parentElement)"></td><td contenteditable>PACK</td></tr>
+<tr><td style="text-align:right;"><strong>TOTAL</strong></td><td id="totalQty">0</td><td>PACK</td></tr>
+</tbody>
+</table>
+
+<table class="signature">
+<tr>
+<td style="text-align:center;">Prepared By:<br><br>__________________</td>
+<td style="text-align:center;">Checked By:<br><br>__________________</td>
+<td style="text-align:center;">Packed By:<br><br>__________________</td>
+<td style="text-align:center;">Received By:<br><br>__________________</td>
+</tr>
+</table>
+
+<div class="button-bar">
+<button onclick="addRow()">Add Item Row</button>
+<button onclick="deleteRow()">Delete Item Row</button>
+<button onclick="saveDR()">Save DR</button>
+<button onclick="printDR()">Print DR</button>
+<button onclick="newDR()">New DR</button>
+<button class="clear-btn" onclick="clearForm()">Clear Form</button>
+</div>
+
+<h3>Export DR Records by Date Range</h3>
+<div class="form-row">
+  <label>From:</label><input type="date" id="exportFrom">
+  <label>To:</label><input type="date" id="exportTo">
+  <button onclick="exportDRRange()">Export</button>
+</div>
+
+
+
+<h3>Search Delivery Receipt</h3>
+<div class="form-row">
+  <input type="text" id="searchDR" placeholder="Search DR#, Customer, or Date" onkeyup="searchDRRecords()">
+</div>
+
+
+
+
+
+
+
+<h3>Saved Deliveries</h3>
+<table id="records">
+<thead>
+<tr>
+<th>DR #</th><th>Date</th><th>Outlet</th><th>Status</th><th>Actions</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+
+<!-- Purchasing Section -->
+<div class="section" id="purchaseSection">
+<h2>Purchasing</h2>
+<div class="form-row">
+<label>SI #:</label><input type="text" id="siNo" placeholder="Enter SI#">
+<label>Supplier:</label><input type="text" id="supplierName" placeholder="Supplier Name">
+</div>
+<table id="purchaseTable">
+<thead>
+<tr><th>Item Name</th><th>Qty</th><th>UOM</th></tr>
+</thead>
+<tbody id="purchaseRows">
+<tr><td contenteditable></td><td contenteditable></td><td contenteditable>PACK</td></tr>
+</tbody>
+</table>
+<div class="button-bar">
+<button class="add-btn" onclick="addPurchaseRow()">Add Item Row</button>
+<button class="delete-btn" onclick="deletePurchaseRow()">Delete Item Row</button>
+<button class="edit-btn" onclick="savePurchase()">Save Purchase</button>
+</div>
+
+<h3>Saved Purchases</h3>
+<table id="purchaseRecords">
+<thead>
+<tr>
+<th>SI#</th><th>Supplier</th><th>Date</th><th>Items</th><th>Actions</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+<h3>Export Purchases by Date Range</h3>
+<div class="form-row">
+  <label>From:</label><input type="date" id="exportPurchaseFrom">
+  <label>To:</label><input type="date" id="exportPurchaseTo">
+  <button onclick="exportPurchaseRange()">Export</button>
+</div>
+</div>
+
+<!-- Replenishment Tab -->
+<div class="section" id="replenishmentSection">
+  <h2>Replenishment Planning</h2>
+ <table border="1" cellpadding="5" cellspacing="0" style="width:100%; border-collapse:collapse;">
+  <thead>
+   <tr>
+  <th>Item</th>
+  <th>Current Stock</th>
+  <th>Avg Daily Usage (ADU)</th>
+  <th>Days Until Stock Out (DSO)</th>
+  <th>Lead Time (days)</th> <!-- NEW COLUMN -->
+  <th>Safety Stock (SS)</th>
+  <th>Reorder Point (ROP)</th>
+  <th>Recommended Qty (RRQ)</th>
+  <th>Status</th>
+  <th>Suggested Order</th>
+</tr>
+  </thead>
+  <tbody id="replenishmentBody"></tbody>
+</table>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+// --- Tabs ---
+function showTab(index){
+  document.querySelectorAll(".tab").forEach((t,i)=>t.classList.toggle("active",i===index));
+  document.querySelectorAll(".section").forEach((s,i)=>s.classList.toggle("active",i===index));
+}
+
+// --- Data ---
+let inventory = JSON.parse(localStorage.getItem("inventory")||"[]");
+let records = JSON.parse(localStorage.getItem("records")||"[]");
+let purchases = JSON.parse(localStorage.getItem("purchases")||"[]");
+let editingDR = null;
+let editingPurchaseIndex = null;
+
+// --- Inventory Functions ---
+function renderInventory() {
+  const tbody = document.getElementById("inventoryBody");
+  tbody.innerHTML = "";
+
+  inventory.forEach((item, index) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${index + 1}</td>
+      <td>${item.itemName}</td>
+      <td>${item.stock}</td>
+      <td>${item.uom}</td>
+      <td>
+        <button class="edit-btn" onclick="toggleEdit(${index})">Edit</button>
+        <button class="delete-btn" onclick="deleteInventoryItem(${index})">Delete</button>
+        <button class="view-btn" onclick="viewItemTransaction('${item.itemName}')">View</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateLeadTime(index, value) {
+  inventory[index].leadTime = parseInt(value) || 5;
+  renderReplenishment();
+}
+
+function updateSafetyDays(index, value) {
+  inventory[index].safetyDays = parseInt(value) || 2;
+  renderReplenishment();
+}
+
+function toggleEdit(index){
+  const nameInput = document.getElementById(`name-${index}`);
+  const stockInput = document.getElementById(`stock-${index}`);
+  const uomInput = document.getElementById(`uom-${index}`);
+  const editBtn = document.getElementById(`editBtn-${index}`);
+  if(nameInput.disabled){
+    nameInput.disabled=false; stockInput.disabled=false; uomInput.disabled=false; editBtn.textContent="Save";
+  } else {
+    const name=nameInput.value.trim();
+    const stock=parseInt(stockInput.value);
+    const uom=uomInput.value.trim()||"PACK";
+    if(!name||isNaN(stock)||stock<0){ alert("Invalid data"); return; }
+    if(inventory.find((i,idx)=>i.itemName.toLowerCase()===name.toLowerCase()&&idx!==index)){ alert("Duplicate name"); return; }
+    inventory[index]={itemName:name,stock:stock,uom:uom};
+    localStorage.setItem("inventory",JSON.stringify(inventory));
+    renderInventory();
+  }
+}
+
+function addInventoryItem(){
+  const name = document.getElementById("itemName").value.trim();
+  const stock = parseInt(document.getElementById("itemStock").value);
+  const uom = document.getElementById("itemUOM").value.trim() || "PACK";
+
+  if(!name || isNaN(stock)){ 
+    alert("Item name and stock required"); 
+    return; 
+  }
+
+  // Check if item exists
+  let existing = inventory.find(i => i.itemName.toLowerCase() === name.toLowerCase());
+  if(existing){
+    // ✅ Instead of blocking, increase stock
+    existing.stock += stock;
+    alert(`Item already exists. Stock updated to ${existing.stock}.`);
+  } else {
+    // Add new item
+    inventory.push({itemName:name, stock, uom});
+  }
+
+  localStorage.setItem("inventory", JSON.stringify(inventory));
+  renderInventory();
+
+  // Clear inputs
+  document.getElementById("itemName").value="";
+  document.getElementById("itemStock").value="";
+  document.getElementById("itemUOM").value="";
+}
+
+function deleteInventoryItem(index){
+  if(confirm("Delete item?")){ inventory.splice(index,1); localStorage.setItem("inventory",JSON.stringify(inventory)); renderInventory(); }
+}
+
+function viewItemTransaction(itemName){
+  let message = `Transactions for ${itemName}:\n\n`;
+  records.forEach(r=>{
+    const item = r.items.find(it=>it.name.toLowerCase()===itemName.toLowerCase());
+    if(item) message += `DR#: ${r.dr}, Date: ${r.date}, Outlet: ${r.outlet}, Qty: ${item.qty}\n`;
+  });
+  purchases.forEach(p=>{
+    const item = p.items.find(it=>it.name.toLowerCase()===itemName.toLowerCase());
+    if(item) message += `Purchase SI#: ${p.siNo}, Date: ${p.date}, Supplier: ${p.supplier}, Qty: ${item.qty}\n`;
+  });
+  alert(message);
+}
+
+// --- DR Functions ---
+function calculateTotal(){
+  let total=0;
+  document.querySelectorAll("#itemRows tr").forEach((row,i)=>{
+    if(i===document.getElementById("itemRows").rows.length-1) return;
+    const qty=parseInt(row.cells[1].innerText)||0;
+    total+=qty;
+  });
+  document.getElementById("totalQty").innerText=total;
+}
+
+function checkQty(row){
+  const name=row.cells[0].innerText.trim();
+  const qty=parseInt(row.cells[1].innerText)||0;
+  const inv=inventory.find(i=>i.itemName.toLowerCase()===name.toLowerCase());
+  if(inv && qty>inv.stock){
+    row.cells[1].innerText=inv.stock;
+    alert(`Not enough stock for ${name}. Max available: ${inv.stock}`);
+  }
+}
+
+function addRow(){
+  const tbody=document.getElementById("itemRows");
+  const newRow=document.createElement("tr");
+  newRow.innerHTML=`<td contenteditable></td><td contenteditable oninput="calculateTotal(); checkQty(this.parentElement)"></td><td contenteditable>PACK</td>`;
+  tbody.insertBefore(newRow, tbody.rows[tbody.rows.length-1]);
+}
+
+function deleteRow(){
+  const tbody=document.getElementById("itemRows");
+  const rows=tbody.querySelectorAll("tr");
+  if(rows.length>2) tbody.removeChild(rows[rows.length-2]);
+  else alert("At least one row required");
+}
+
+function saveDR() {
+  const drNo = document.getElementById("drNo").value.trim();
+  const outlet = document.getElementById("drOutlet").value.trim();
+  const date = new Date().toLocaleDateString();
+  const status = document.getElementById("drStatus").value;
+  if(!drNo || !outlet){ alert("DR# and Outlet required"); return; }
+
+  const items = [];
+  document.querySelectorAll("#itemRows tr").forEach((row, i) => {
+    if(i === document.getElementById("itemRows").rows.length -1) return;
+    const name = row.cells[0].innerText.trim();
+    const qty = parseInt(row.cells[1].innerText.trim()) || 0;
+    const uom = row.cells[2].innerText.trim() || "PACK";
+    if(name && qty > 0) items.push({name, qty, uom});
+  });
+  if(items.length === 0){ alert("No valid items"); return; }
+
+  // Deduct inventory stocks
+  let canSave=true;
+  items.forEach(it => {
+    const inv = inventory.find(i => i.itemName.toLowerCase() === it.name.toLowerCase());
+    if(inv){
+      if(inv.stock < it.qty){
+        alert(`Not enough stock for ${it.name}. Available: ${inv.stock}`);
+        canSave=false;
+      }
+    } else {
+      alert(`Item ${it.name} not found in inventory!`);
+      canSave=false;
+    }
+  });
+  if(!canSave) return;
+
+  if(editingDR !== null){
+    const oldDR = records[editingDR];
+    oldDR.items.forEach(it=>{
+      const inv=inventory.find(i=>i.itemName.toLowerCase()===it.name.toLowerCase());
+      if(inv) inv.stock += it.qty;
+    });
+    records[editingDR] = {dr: drNo, date, outlet, status, items};
+    editingDR=null;
+  } else {
+    records.push({dr: drNo, date, outlet, status, items});
+  }
+
+  // Subtract current DR
+  items.forEach(it=>{
+    const inv = inventory.find(i=>i.itemName.toLowerCase()===it.name.toLowerCase());
+    if(inv) inv.stock -= it.qty;
+  });
+
+  localStorage.setItem("records", JSON.stringify(records));
+  localStorage.setItem("inventory", JSON.stringify(inventory));
+  renderInventory(); renderRecords();renderReplenishment();
+  alert("DR saved and inventory updated!");
+}
+
+// --- Render DR Records with Duplicate & Cancel buttons ---
+function renderRecords(){
+  const tbody=document.querySelector("#records tbody");
+  tbody.innerHTML="";
+  records.forEach((r,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${r.dr}</td><td>${r.date}</td><td>${r.outlet}</td><td>${r.status}</td>
+    <td>
+      <button class="edit-btn" onclick="editDR(${i})">Edit</button>
+      <button class="delete-btn" onclick="deleteDR(${i})">Delete</button>
+      <button class="add-btn" onclick="duplicateDR(${i})">Duplicate</button>
+      <button class="clear-btn" onclick="cancelDR(${i})">Cancel</button>
+    </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// --- Duplicate DR Function ---
+function duplicateDR(i){
+  const r = records[i];
+  const newDrNo = prompt("Enter new DR# for duplicate:", r.dr + "-COPY");
+  if(!newDrNo) return;
+
+  const itemsCopy = r.items.map(it => ({...it}));
+
+  let canDuplicate = true;
+  itemsCopy.forEach(it => {
+    const inv = inventory.find(inv => inv.itemName.toLowerCase() === it.name.toLowerCase());
+    if(inv){
+      if(inv.stock < it.qty){
+        alert(`Not enough stock for ${it.name}. Available: ${inv.stock}`);
+        canDuplicate = false;
+      }
+    } else {
+      alert(`Item ${it.name} not found in inventory!`);
+      canDuplicate = false;
+    }
+  });
+  if(!canDuplicate) return;
+
+  itemsCopy.forEach(it => {
+    const inv = inventory.find(inv => inv.itemName.toLowerCase() === it.name.toLowerCase());
+    if(inv) inv.stock -= it.qty;
+  });
+
+  const date = new Date().toLocaleDateString();
+  records.push({dr: newDrNo, date, outlet: r.outlet, status: r.status, items: itemsCopy});
+  localStorage.setItem("records", JSON.stringify(records));
+  localStorage.setItem("inventory", JSON.stringify(inventory));
+  renderInventory(); renderRecords();renderReplenishment();
+  alert("DR duplicated successfully!");
+}
+
+// --- Cancel DR Function ---
+function cancelDR(i){
+  const r = records[i];
+  if(r.status === "Cancelled"){
+    alert("This DR is already cancelled.");
+    return;
+  }
+
+  if(confirm("Cancel this DR? This will return items to inventory.")){
+    r.items.forEach(it=>{
+      const inv=inventory.find(inv=>inv.itemName.toLowerCase()===it.name.toLowerCase());
+      if(inv) inv.stock += it.qty;
+    });
+    r.status = "Cancelled";
+    localStorage.setItem("records", JSON.stringify(records));
+    localStorage.setItem("inventory", JSON.stringify(inventory));
+    renderInventory(); renderRecords();renderReplenishment();
+    alert("DR cancelled and inventory updated!");
+  }
+}
+
+// --- Edit, Delete, Clear, New, Print, Export functions (unchanged) ---
+function editDR(i){
+  const r = records[i];
+  editingDR=i;
+  document.getElementById("drNo").value=r.dr;
+  document.getElementById("drOutlet").value=r.outlet;
+  document.getElementById("drStatus").value=r.status;
+
+  const tbody=document.getElementById("itemRows");
+  tbody.innerHTML=`<tr><td contenteditable></td><td contenteditable oninput="calculateTotal(); checkQty(this.parentElement)"></td><td contenteditable>PACK</td></tr>
+                  <tr><td style="text-align:right;"><strong>TOTAL</strong></td><td id="totalQty">0</td><td>PACK</td></tr>`;
+
+  r.items.forEach((it,j)=>{
+    addRow();
+    const row=tbody.rows[j];
+    row.cells[0].innerText=it.name;
+    row.cells[1].innerText=it.qty;
+    row.cells[2].innerText=it.uom;
+  });
+  calculateTotal();
+}
+
+function deleteDR(i){
+  if(confirm("Delete this DR?")){
+    const r=records[i];
+    r.items.forEach(it=>{
+      const inv=inventory.find(i=>i.itemName.toLowerCase()===it.name.toLowerCase());
+      if(inv) inv.stock += it.qty;
+    });
+    records.splice(i,1);
+    localStorage.setItem("records", JSON.stringify(records));
+    localStorage.setItem("inventory", JSON.stringify(inventory));
+    renderInventory(); renderRecords();renderReplenishment();
+  }
+}
+
+function clearForm(){
+  document.getElementById("drNo").value="";
+  document.getElementById("drOutlet").value="";
+  document.getElementById("drStatus").value="Packed";
+  const tbody=document.getElementById("itemRows");
+  tbody.innerHTML=`<tr><td contenteditable></td><td contenteditable oninput="calculateTotal(); checkQty(this.parentElement)"></td><td contenteditable>PACK</td></tr>
+                  <tr><td style="text-align:right;"><strong>TOTAL</strong></td><td id="totalQty">0</td><td>PACK</td></tr>`;
+  editingDR=null;
+}
+
+function newDR(){ clearForm(); }
+
+function printDR() {
+  const drSection = document.getElementById("drSection");
+
+  // Clone the section so we don’t disturb the original page
+  const clone = drSection.cloneNode(true);
+
+  // Remove buttons and other unnecessary elements
+  clone.querySelectorAll(".button-bar, h3, #records, .form-row").forEach(el => el.remove());
+
+  // Optional: remove contenteditable so print looks clean
+  clone.querySelectorAll("[contenteditable]").forEach(td => {
+    td.removeAttribute("contenteditable");
+  });
+
+  const printWindow = window.open("", "", "width=800,height=600");
+  printWindow.document.write(`
+    <html>
+      <head>
+        
+        <style>
+          body { font-family: Arial, sans-serif; padding: 20px; }
+          table { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 14px; }
+          th, td { border: 1px solid #000; padding: 6px; text-align: center; }
+          th { background: #007bff; color: #fff; }
+          .signature td { border: none; text-align: center; padding-top: 30px; }
+          .receipt-header img { max-height: 80px; display: block; margin: 0 auto; }
+        </style>
+      </head>
+      <body>
+        ${clone.innerHTML}
+      </body>
+    </html>
+  `);
+  printWindow.document.close();
+  printWindow.focus();
+  printWindow.print();
+  printWindow.close();
+}
+
+
+function exportDRRange(){
+  const from = document.getElementById("exportFrom").value;
+  const to = document.getElementById("exportTo").value;
+  if(!from || !to){ alert("Select both dates"); return; }
+
+  const exportData = records.filter(r=>new Date(r.date)>=new Date(from) && new Date(r.date)<=new Date(to));
+  if(exportData.length===0){ alert("No records found"); return; }
+
+  // Convert to CSV
+  let csv = "DR#,Date,Outlet,Status,Item,Qty,UOM\n";
+  exportData.forEach(r=>{
+    r.items.forEach(it=>{
+      csv += `${r.dr},${r.date},${r.outlet},${r.status},${it.name},${it.qty},${it.uom}\n`;
+    });
+  });
+
+  // Create a blob and trigger download
+  const blob = new Blob([csv], {type: "text/csv"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `DR_export_${from}_to_${to}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+
+// --- Purchasing Functions (unchanged) ---
+function addPurchaseRow(){ const tbody=document.getElementById("purchaseRows"); const newRow=document.createElement("tr"); newRow.innerHTML=`<td contenteditable></td><td contenteditable></td><td contenteditable>PACK</td>`; tbody.appendChild(newRow);}
+function deletePurchaseRow(){ const tbody=document.getElementById("purchaseRows"); const rows=tbody.querySelectorAll("tr"); if(rows.length>1) tbody.removeChild(rows[rows.length-1]); else alert("At least one row required"); }
+function savePurchase(){ const siNo=document.getElementById("siNo").value.trim(); const supplier=document.getElementById("supplierName").value.trim(); const date=new Date().toLocaleDateString(); if(!siNo||!supplier){ alert("SI# and Supplier required"); return; } const items=[]; document.querySelectorAll("#purchaseRows tr").forEach(row=>{ const name=row.cells[0].innerText.trim(); const qty=parseInt(row.cells[1].innerText.trim())||0; const uom=row.cells[2].innerText.trim()||"PACK"; if(!name||qty<=0) return; items.push({name,qty,uom}); const inv=inventory.find(i=>i.itemName.toLowerCase()===name.toLowerCase()); if(inv) inv.stock+=qty; else inventory.push({itemName:name,stock:qty,uom}); }); if(items.length===0){ alert("No valid items"); return; } if(editingPurchaseIndex !== null){ purchases[editingPurchaseIndex] = {siNo,supplier,date,items}; editingPurchaseIndex = null; } else { purchases.push({siNo,supplier,date,items}); } localStorage.setItem("purchases",JSON.stringify(purchases)); localStorage.setItem("inventory",JSON.stringify(inventory)); renderInventory(); renderPurchases(); alert("Purchase saved!"); clearPurchaseForm();}
+function renderPurchases(){ const tbody=document.querySelector("#purchaseRecords tbody"); tbody.innerHTML=""; purchases.forEach((p,i)=>{ const tr=document.createElement("tr"); tr.innerHTML=`<td>${p.siNo}</td><td>${p.supplier}</td><td>${p.date}</td><td>${p.items.map(it=>`${it.name} - ${it.qty} ${it.uom}`).join(", ")}</td><td><button class="view-btn" onclick="viewPurchase(${i})">View</button><button class="edit-btn" onclick="editPurchase(${i})">Edit</button><button class="delete-btn" onclick="deletePurchase(${i})">Delete</button></td>`; tbody.appendChild(tr);});}
+function viewPurchase(i){ const p=purchases[i]; alert(`SI#: ${p.siNo}\nSupplier: ${p.supplier}\nDate: ${p.date}\nItems:\n${p.items.map(it=>`${it.name} - ${it.qty} ${it.uom}`).join("\n")}`);}
+function editPurchase(i){ const p=purchases[i]; editingPurchaseIndex = i; document.getElementById("siNo").value = p.siNo; document.getElementById("supplierName").value = p.supplier; const tbody=document.getElementById("purchaseRows"); tbody.innerHTML=""; p.items.forEach(it=>{ const row=document.createElement("tr"); row.innerHTML=`<td contenteditable>${it.name}</td><td contenteditable>${it.qty}</td><td contenteditable>${it.uom}</td>`; tbody.appendChild(row);});}
+function deletePurchase(i){ if(confirm("Delete this purchase?")){ const p=purchases[i]; p.items.forEach(it=>{ const inv=inventory.find(inv=>inv.itemName.toLowerCase()===it.name.toLowerCase()); if(inv) inv.stock-=it.qty;}); purchases.splice(i,1); localStorage.setItem("purchases",JSON.stringify(purchases)); localStorage.setItem("inventory",JSON.stringify(inventory)); renderInventory(); renderPurchases();renderReplenishment();}}
+function clearPurchaseForm(){ document.getElementById("siNo").value=""; document.getElementById("supplierName").value=""; document.getElementById("purchaseRows").innerHTML=`<tr><td contenteditable></td><td contenteditable></td><td contenteditable>PACK</td></tr>`;}
+
+
+
+
+
+function exportPurchaseRange() {
+  const from = document.getElementById("exportPurchaseFrom").value;
+  const to = document.getElementById("exportPurchaseTo").value;
+  if (!from || !to) { alert("Select both dates"); return; }
+
+  const exportData = purchases.filter(p => 
+    new Date(p.date) >= new Date(from) && new Date(p.date) <= new Date(to)
+  );
+
+  if (exportData.length === 0) { alert("No purchase records found"); return; }
+
+  let csv = "SI#,Supplier,Date,Item,Qty,UOM\n";
+  exportData.forEach(p => {
+    p.items.forEach(it => {
+      csv += `${p.siNo},${p.supplier},${p.date},${it.name},${it.qty},${it.uom}\n`;
+    });
+  });
+
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Purchases_export_${from}_to_${to}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportInventory() {
+  if (inventory.length === 0) { alert("No inventory items"); return; }
+
+  let csv = "Item Name,Stock,UOM\n";
+  inventory.forEach(it => {
+    csv += `${it.itemName},${it.stock},${it.uom}\n`;
+  });
+
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Inventory_export.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+
+
+function searchDRRecords() {
+  const input = document.getElementById("searchDR").value.toLowerCase();
+  const table = document.getElementById("records"); // FIXED ID
+  const rows = table.getElementsByTagName("tr");
+
+  for (let i = 1; i < rows.length; i++) { // skip header row
+    const cells = rows[i].getElementsByTagName("td");
+    let match = false;
+
+    for (let j = 0; j < cells.length; j++) {
+      if (cells[j] && cells[j].innerText.toLowerCase().includes(input)) {
+        match = true;
+        break;
+      }
+    }
+
+    rows[i].style.display = match ? "" : "none";
+  }
+}
+
+
+function calculateAverageDeliveries(itemName) {
+  let total = 0, count = 0;
+
+  records.forEach(dr => {
+    dr.items.forEach(it => {
+      if (it.name === itemName) {
+        total += it.qty;
+        count++;
+      }
+    });
+  });
+
+  return count > 0 ? (total / count) : 0;
+}
+
+
+
+function renderReplenishment() {
+  const tbody = document.getElementById("replenishmentBody");
+  tbody.innerHTML = "";
+
+  inventory.forEach((item, index) => {
+    const adu = calculateAverageDeliveries(item.itemName);
+    const currentStock = item.stock;
+
+    // Manual Lead Time only
+    const leadTime = item.manualLeadTime || 5; // default to 5 if empty
+
+    // Safety Stock and ROP calculated automatically
+    const safetyDays = 2; // fixed
+    const safetyStock = Math.ceil(adu * safetyDays);
+    const rop = Math.ceil((adu * leadTime) + safetyStock);
+    const rrq = currentStock < rop ? (rop - currentStock) : 0;
+    const status = currentStock < rop ? "Reorder Needed" : "Sufficient";
+
+    const dso = adu > 0 ? (currentStock / adu).toFixed(1) : "N/A";
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${item.itemName}</td>
+      <td>${currentStock}</td>
+      <td>${adu.toFixed(1)}</td>
+      <td>${dso}</td>
+      <td>
+        <input type="number" min="1" value="${leadTime}" 
+               onchange="updateManualLeadTime(${index}, this.value)" style="width:60px">
+      </td>
+      <td>${safetyStock}</td>
+      <td>${rrq}</td>
+      <td>${status}</td>
+      <td>-</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateManualLeadTime(index, value) {
+  const days = parseInt(value);
+  inventory[index].manualLeadTime = (!isNaN(days) && days > 0) ? days : 5;
+  renderReplenishment();
+}
+
+
+
+
+
+
+function calculateSuggestedOrder(itemName, currentStock, reorderPoint, leadTimeDays) {
+  // Get the average delivery/usage per day for this item
+  const avgDailyUsage = calculateAverageDeliveries(itemName);
+
+  // Projected demand during lead time
+  const demandDuringLeadTime = avgDailyUsage * leadTimeDays;
+
+  // Safety stock: set as reorderPoint (can be tuned per item)
+  const safetyStock = reorderPoint;
+
+  // Suggested order qty
+  let suggestedOrder = (demandDuringLeadTime + safetyStock) - currentStock;
+
+  return suggestedOrder > 0 ? Math.ceil(suggestedOrder) : 0;
+}
+
+
+function getNextDRNumber() {
+  // If no records exist yet, start with DR-0001
+  if (records.length === 0) return "DR-0001";
+
+  // Find the highest numeric part among existing DR numbers
+  let max = 0;
+  records.forEach(r => {
+    let num = parseInt(r.dr.replace(/\D/g, "")) || 0; 
+    if (num > max) max = num;
+  });
+
+  // Increment and format with leading zeros
+  let next = (max + 1).toString().padStart(4, "0");
+  return "DR-" + next;
+}
+
+function newDR() {
+  clearForm();
+  document.getElementById("drNo").value = getNextDRNumber();
+}
+
+function clearForm(){
+  document.getElementById("drNo").value = getNextDRNumber(); // auto assign
+  document.getElementById("drOutlet").value="";
+  document.getElementById("drStatus").value="Packed";
+
+  const tbody=document.getElementById("itemRows");
+  tbody.innerHTML=`<tr><td contenteditable></td>
+                    <td contenteditable oninput="calculateTotal(); checkQty(this.parentElement)"></td>
+                    <td contenteditable>PACK</td></tr>
+                   <tr><td style="text-align:right;"><strong>TOTAL</strong></td>
+                       <td id="totalQty">0</td><td>PACK</td></tr>`;
+  editingDR=null;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// --- Initialize ---
+renderInventory(); renderRecords(); renderPurchases(); calculateTotal();renderReplenishment();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body>
+</html>
